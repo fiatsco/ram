@@ -21,3 +21,20 @@ jobs:
         with:
           name: ram-windows
           path: output/ram.exe
+
+  linux_build:
+    name: Create a linux application
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: |
+          pip install -r requirements.txt
+          python build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ram-linux
+          path: output/ram
