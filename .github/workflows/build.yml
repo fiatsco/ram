@@ -1,0 +1,23 @@
+name: RAM Compiler
+on:
+  push:
+    branches:
+    - main
+
+jobs:
+  windows_build:
+    name: Create a windows executable
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: |
+          pip install -r requirements.txt
+          python build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ram-windows
+          path: output/ram.exe
