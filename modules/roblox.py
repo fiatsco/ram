@@ -6,11 +6,15 @@ import os
 import subprocess
 import platform
 import webbrowser
-import urllib
+import urllib, urllib.parse
 import re
+import uuid
 from datetime import datetime
 
-import modules.console as console
+if __name__ == "__main__":
+    import console as console
+else:
+    import modules.console as console
 
 def check_cookie(cookie : str) -> dict:
     if not cookie:
@@ -192,13 +196,13 @@ share_link_pattern = re.compile(r"[?&]code=([^&]+)")
 access_code_pattern = re.compile(r"Roblox.GameLauncher.joinPrivateGame\(\d+\,\s*'(\w+\-\w+\-\w+\-\w+\-\w+)'", flags=re.MULTILINE)
 
 def retrieve_codes_from_linkcode(game : int, code : str, cookie : str, csrf_token : str):
-    code = f"https://www.roblox.com/games/{game}?privateServerLinkCode={code}"
-
-    content = requests.get(code, headers = {
+    content = requests.get(f"https://www.roblox.com/games/{game}", headers = {
         "Referer": "https://www.roblox.com/",
         "X-CSRF-TOKEN": csrf_token
     }, cookies = {
         ".ROBLOSECURITY": cookie
+    }, params = {
+        "privateServerLinkCode": code
     })
 
     if content.status_code != 200:
@@ -295,3 +299,37 @@ def join_game(cookie : str, game_id : int, job_id : str = None, vip_link : str =
         raise Exception(e)
 
     del cookie, csrf_token, ticket
+
+class Search:
+    @staticmethod
+    def game(query : str, cursor : str = ""):
+        results = requests.get("https://apis.roblox.com/search-api/omni-search", params = {
+            "searchQuery": query,
+            "sessionId": str(uuid.uuid1()), # can be anything but just to be safe
+            "cursor": type(cursor) == "NoneType" and "" or cursor
+        })
+
+        if results.status_code == 429:
+            raise Exception("You are being ratelimited.")
+
+        if results.status_code != 200:
+            raise Exception(f"Status Code {results.status_code}")
+
+        return results.json()
+
+    @staticmethod
+    def server(game : int, exclude_full_servers : bool = True, sort : str = "Desc", cursor : str = ""):
+        results = requests.get(f"https://games.roblox.com/v1/games/{game}/servers/Public", params = {
+            "limit": 100,
+            "sortOrder": sort,
+            "excludeFullGames": exclude_full_servers,
+            "cursor": type(cursor) == "NoneType" and "" or cursor
+        })
+
+        if results.status_code == 429:
+            raise Exception("You are being ratelimited.")
+
+        if results.status_code != 200:
+            raise Exception(f"Status Code {results.status_code}")
+
+        return results.json()

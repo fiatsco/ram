@@ -13,7 +13,7 @@ BASE_CONFIG = {
     "IT CONTAINS YOUR KEY THAT CAN BE USED TO ENCRYPT YOUR": "COOKIES",
     "THE SECURITY OF THIS PROGRAM SHOULD BE IMPROVED LATER OR": "SOONER",
     "Key": "",
-    "Settings": {},
+    "Settings": {}, #unused rn
     "Accounts": {}
 }
 
@@ -22,6 +22,8 @@ KEY = Fernet.generate_key()
 CONFIG = copy.deepcopy(BASE_CONFIG)
 
 def load_key():
+    # todo: improve security of this because it's not that hard to get the key and decrypt your cookies
+    # idea: something that keepass does, aka encrypted with a password
     global KEY
 
     KEY_ENTRY = CONFIG.get("Key")
@@ -33,19 +35,6 @@ def load_key():
         save_config()
     else:
         KEY = KEY_ENTRY.encode()
-
-    # if not KEY_FILE.exists():
-    #     console.log("Creating key file.")
-    #     KEY_FILE.write_bytes(KEY)
-
-    #     CONFIG.update({
-    #         "Key": KEY.decode()
-    #     })
-
-    #     save_config()
-    # else:
-    #     console.debug("Reading key file")
-    #     KEY = KEY_FILE.read_bytes()
 
 def encrypt(value : str | bytes):
     if not value:
@@ -86,12 +75,11 @@ def load_config():
         CONFIG = json.loads(data)
         CONFIG.setdefault("Config", {})
         CONFIG.setdefault("Accounts", {})
+        check_settings()
             
         console.debug("Loaded config")
     except Exception as e:
-        CONFIG = copy.deepcopy(BASE_CONFIG)
-
-        console.err("Failed to load accounts.json. Error:", e)
+        console.fatal("Failed to load accounts.json. Error:", e)
 
 def save_config():
     with open(ACCOUNTS_FILE, "w") as f:
@@ -144,6 +132,41 @@ def remove_account(username : str):
 
     accounts.pop(username)
     console.debug("Removed an account:", username)
+
+def check_settings():
+    default_settings = BASE_CONFIG.get("Settings")
+
+    for index, value in default_settings.items():
+        if get_setting(index, None) is None:
+            set_setting(index, value)
+            console.log("Set a default value for setting", index)
+
+    settings = get_settings()
+
+    for index in list(settings.keys()):
+        if default_settings.get(index, None) is None:
+            remove_setting(index)
+            console.log("Removed unused setting", index)
+
+def get_settings() -> dict:
+    return CONFIG.get("Settings", {})
+
+def get_setting(index : str, default : any = None):
+    settings = get_settings()
+
+    return settings.get(index, default)
+
+def set_setting(index : str, value : any):
+    settings = get_settings()
+    settings.update({
+        index: value
+    })
+    save_config()
+
+def remove_setting(index : str):
+    settings = get_settings()
+    del settings[index]
+    save_config()
 
 if __name__ == "__main__":
     def test(title, func = lambda: print(), *args, **kwargs):

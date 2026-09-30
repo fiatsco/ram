@@ -1,16 +1,19 @@
 import datetime
 import threading
+import time
 import dearpygui.dearpygui as dpg
 import modules.config as configmanager
 import modules.roblox as robloxapi
 import modules.console as console
-from modules.ui.windows import CookieWindow, InfoWindow, ImportWindow, JoinWindow, ModifyWindow, StatusWindow
+from modules.ui.windows import StatusWindow, SettingsWindow
+from modules.ui.accounts import CookieWindow, InfoWindow, ImportWindow, JoinWindow, ModifyWindow
+from modules.ui.search import GameSearchWindow, ServerSearchWindow
 
 configmanager.load_config()
 configmanager.load_key()
 
 dpg.create_context()
-dpg.create_viewport(title=f"Roblox Account Manager", width=600 + (8 * 3), height=400)
+dpg.create_viewport(title=f"Roblox Account Manager", width=800, height=480)
 
 account_elements = {}
 invalid_cookie = []
@@ -46,6 +49,12 @@ with dpg.theme() as account_row_warn:
         dpg.add_theme_color(dpg.mvThemeCol_Header, (100, 100, 25, 255))
         dpg.add_theme_color(dpg.mvThemeCol_HeaderHovered, (115, 115, 40, 255))
         dpg.add_theme_color(dpg.mvThemeCol_HeaderActive, (80, 80, 15, 255))
+
+def show_splash_screen():
+    dpg.configure_item("splash", show=True)
+
+def hide_splash_screen():
+    dpg.configure_item("splash", show=False)
 
 def get_selected_accounts():
     if len(selected_accounts) == 0:
@@ -173,6 +182,7 @@ def check_all_accounts():
                 warn_account(name)
 
     check_account_status.remove()
+    hide_splash_screen()
 
 def refresh_accounts():
     selections = get_selected_accounts()
@@ -242,9 +252,12 @@ def create_account_window():
             dpg.add_button(label="Cancel", callback=cancel_callback)
 
 def create_windows():
-    CookieWindow.create(CookieWindow)
-    ImportWindow.create(ImportWindow)
-    JoinWindow.create(JoinWindow)
+    for c in [GameSearchWindow, ServerSearchWindow, CookieWindow, ImportWindow, JoinWindow]:
+        c.create(c)
+
+    #if someones willing to calculate the center of the window i would be very grateful
+    with dpg.window(tag="splash", no_title_bar = True, no_move = True, no_collapse = True, no_close = True, no_background = True, modal = True):
+        dpg.add_loading_indicator(radius = 10)
 
     with dpg.window(tag="home"):
         with dpg.menu_bar():
@@ -260,16 +273,18 @@ def create_windows():
                 dpg.add_menu_item(label="Change account(s') entry information", callback=lambda: ModifyWindow.show(ModifyWindow))
                 dpg.add_menu_item(label="Join using the account(s)", callback=lambda: JoinWindow.show(JoinWindow))
 
+            with dpg.menu(label = "Search"):
+                dpg.add_menu_item(label = "Game Browser", callback = lambda: GameSearchWindow.show(GameSearchWindow))
+                dpg.add_menu_item(label = "Server Browser", callback = lambda: ServerSearchWindow.show(ServerSearchWindow))
+            
+            # dpg.add_menu_item(label="Settings", callback=lambda: SettingsWindow.show(SettingsWindow))
+
         with dpg.group(horizontal=True, width=0):
             with dpg.child_window(autosize_x = True, autosize_y = True) as w:
-                with dpg.table(header_row=False, borders_innerH=True, borders_outerH=True, row_background=True, tag="account_table"):
+                with dpg.table(header_row=False, row_background=True, tag="account_table"):
                     dpg.add_table_column()
 
                 dpg.bind_item_theme(w, account_table_theme)
-
-            # // Options
-            # with dpg.child_window(width = 200, autosize_y = True):
-            #     dpg.add_text("Options!")
 
     dpg.set_primary_window("home", True)
     # dpg.show_style_editor()
