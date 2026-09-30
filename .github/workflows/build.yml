@@ -16,11 +16,11 @@ jobs:
           python-version: "3.14"
       - run: |
           pip install -r requirements.txt
-          python build.py
+          python setup.py build
       - uses: actions/upload-artifact@v4
         with:
           name: ram-windows
-          path: output/ram.exe
+          path: output
 
   linux_build:
     name: Create a linux application
@@ -33,8 +33,8 @@ jobs:
           python-version: "3.14"
       - run: |
           pip install -r requirements.txt
-          python build.py
+          python setup.py build
       - uses: actions/upload-artifact@v4
         with:
           name: ram-linux
-          path: output/ram
+          path: output
