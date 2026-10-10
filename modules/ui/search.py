@@ -47,8 +47,8 @@ class GameSearchWindow(Window):
                     dpg.add_text(name.encode('ascii', errors='ignore').decode())
 
                     with dpg.popup(dpg.last_item(), mousebutton=dpg.mvMouseButton_Right, min_size = (0, 0)):
-                        dpg.add_button(label = "Set as game id in job window", user_data = gameid, callback = self.set_game_id)
-                        dpg.add_button(label = "Set the id for server browser", user_data = gameid, callback = self.set_server_browser)
+                        dpg.add_menu_item(label = "Set as game id in job window", user_data = gameid, callback = self.set_game_id)
+                        dpg.add_menu_item(label = "Set the id for server browser", user_data = gameid, callback = self.set_server_browser)
 
                     dpg.add_text(players)
         except Exception as e:
@@ -113,7 +113,7 @@ class ServerSearchWindow(Window):
                     dpg.add_text(jobid)
 
                     with dpg.popup(dpg.last_item(), mousebutton=dpg.mvMouseButton_Right, min_size = (0, 0)):
-                        dpg.add_button(label = "Set as job id in join window", user_data = jobid, callback = self.set_job_id)
+                        dpg.add_menu_item(label = "Set as job id in join window", user_data = jobid, callback = self.set_job_id)
 
                     dpg.add_text(playing)
                     dpg.add_text(ping)

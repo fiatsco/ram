@@ -226,3 +226,5 @@ key.file
 tests
 etc
 *.json
+*.bat
+*.sh

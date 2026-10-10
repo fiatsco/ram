@@ -4,96 +4,103 @@ import pathlib
 import time
 import string
 import random
+import os
+import base64
+import threading
 from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 import modules.console as console
+import modules.vars as gvars
+import modules.gui as gui
 
 BASE_CONFIG = {
-    "DO NOT SHARE THIS FILE WITH ANYONE ELSE": "",
-    "IT CONTAINS YOUR KEY THAT CAN BE USED TO ENCRYPT YOUR": "COOKIES",
-    "THE SECURITY OF THIS PROGRAM SHOULD BE IMPROVED LATER OR": "SOONER",
-    "Key": "",
+    # "Flag": some value
     "Settings": {}, #unused rn
+
+    # "Group": [1, 2, 3]
+    "Groups": {},
+
+    # "Name": {"Cookie": "", "Description": "", "Alias": "", "Group": ""}
     "Accounts": {}
 }
 
-ACCOUNTS_FILE = pathlib.Path("main.json") 
-KEY = Fernet.generate_key()
+# claude generate me encryption ok thx
+ACCOUNTS_FILE = pathlib.Path(gvars.DEBUG_MODE and "dev.json" or "main.json")
 CONFIG = copy.deepcopy(BASE_CONFIG)
+MAGIC = b"\x02\x01\x03\x07\x06\x09\x04\x02\x00"
+SALT_LEN = 16
 
-def load_key():
-    # todo: improve security of this because it's not that hard to get the key and decrypt your cookies
-    # idea: something that keepass does, aka encrypted with a password
-    global KEY
+saved_password = ""
 
-    KEY_ENTRY = CONFIG.get("Key")
+def derive_key(password : str, salt : bytes):
+    kdf = Scrypt(salt=salt, length=32, n=2**15, r=8, p=1)
+    return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
-    if not KEY_ENTRY:
-        CONFIG.update({
-            "Key": KEY.decode()
-        })
-        save_config()
-    else:
-        KEY = KEY_ENTRY.encode()
+def exists():
+    return ACCOUNTS_FILE.exists()
 
-def encrypt(value : str | bytes):
-    if not value:
-        return ""
+def save_config(password : str = None):
+    if not password:
+        if gvars.DEBUG_MODE:
+            password = "DevelopmentPassword"
+        elif saved_password:
+            password = saved_password
+        else:
+            raise Exception("The password is empty.")
 
-    cipher = Fernet(KEY)
+    salt = os.urandom(SALT_LEN)
+    key = derive_key(password, salt)
+    token = Fernet(key).encrypt(json.dumps(CONFIG).encode())
 
-    if type(value) == str:
-        value = value.encode()
-
-    return cipher.encrypt(value).decode()
-
-def decrypt(value : str | bytes):
-    if not value:
-        return ""
-
-    cipher = Fernet(KEY)
-
-    if type(value) == str:
-        value = value.encode()
-
-    return cipher.decrypt(value).decode()
-
-def read_config():
-    console.debug("Reading config.")
-    return CONFIG
-
-def load_config():
-    global CONFIG
-
-    if not ACCOUNTS_FILE.exists():
-        console.warn("Accounts file doesn't exist, creating.")
-        save_config()
-        return
-        
-    try: 
-        data = ACCOUNTS_FILE.read_text()
-        CONFIG = json.loads(data)
-        CONFIG.setdefault("Config", {})
-        CONFIG.setdefault("Accounts", {})
-        check_settings()
-            
-        console.debug("Loaded config")
-    except Exception as e:
-        console.fatal("Failed to load accounts.json. Error:", e)
-
-def save_config():
-    with open(ACCOUNTS_FILE, "w") as f:
-        json.dump(CONFIG, f, indent = 4)
+    with open(ACCOUNTS_FILE, "wb") as f:
+        f.write(MAGIC + salt + token)
 
     console.debug("Saved config")
 
+def load_config(password : str = None):
+    global CONFIG
+
+    if not password:
+        if gvars.DEBUG_MODE:
+            password = "DevelopmentPassword"
+        elif saved_password:
+            password = saved_password
+        else:
+            raise Exception("The password is empty.")
+
+    if not ACCOUNTS_FILE.exists():
+        console.warn("Creating the config file.")
+        save_config(password)
+        return
+    
+    data = ACCOUNTS_FILE.read_bytes()
+
+    if not data.startswith(MAGIC):
+        raise ValueError("Where are the magic bytes?????????????????????????")
+
+    salt = data[len(MAGIC):len(MAGIC) + SALT_LEN]
+    token = data[len(MAGIC) + SALT_LEN:]
+
+    data = Fernet(derive_key(password, salt)).decrypt(token)
+    CONFIG = json.loads(data)
+    CONFIG.setdefault("Config", {})
+    CONFIG.setdefault("Accounts", {})
+    CONFIG.setdefault("Groups", {})
+    check_settings()
+    console.debug("Loaded config")
+
 def get_account_names():
     accounts = CONFIG.setdefault("Accounts", {})
-    console.debug("Getting account names")
 
     return list(accounts.keys())
 
-def add_account(username : str, cookie : str = None, alias : str = None, description : str = None):
+def get_group_names():
+    groups = CONFIG.setdefault("Groups", {})
+
+    return list(groups.keys())
+
+def add_account(username : str, cookie : str = None, alias : str = None, description : str = None, group : str = None):
     accounts = CONFIG.setdefault("Accounts", {})
 
     if username in accounts:
@@ -103,12 +110,15 @@ def add_account(username : str, cookie : str = None, alias : str = None, descrip
         username: {
             "Alias": alias,
             "Description": description,
-            "Cookie": encrypt(cookie)
+            "Cookie": cookie,
+            "Group": group
         }
     })
+    
     console.debug("Added an account:", username)
+    threading.Thread(target = gui.check_account, args=(username, )).start()
 
-def modify_account(username : str, cookie : str = None, alias : str = None, description : str = None):
+def modify_account(username : str, cookie : str = None, alias : str = None, description : str = None, group : str = None):
     accounts = CONFIG.setdefault("Accounts", {})
 
     if not username in accounts:
@@ -118,11 +128,13 @@ def modify_account(username : str, cookie : str = None, alias : str = None, desc
         username: {
             "Alias": alias,
             "Description": description,
-            "Cookie": encrypt(cookie)
+            "Cookie": cookie,
+            "Group": group
         }
     })
 
     console.debug("Modified an account:", username)
+    threading.Thread(target = gui.check_account, args=(username, )).start()
 
 def remove_account(username : str):
     accounts = CONFIG.setdefault("Accounts", {})
@@ -132,6 +144,16 @@ def remove_account(username : str):
 
     accounts.pop(username)
     console.debug("Removed an account:", username)
+
+def bulk_remove(usernames : list):
+    for name in usernames:
+        accounts = CONFIG.setdefault("Accounts", {})
+
+        if not name in accounts:
+            raise ValueError(f"'{name}' doesn't exist as an account.")
+
+        accounts.pop(name)
+        console.debug("Removed an account:", name)
 
 def check_settings():
     default_settings = BASE_CONFIG.get("Settings")
@@ -166,6 +188,47 @@ def set_setting(index : str, value : any):
 def remove_setting(index : str):
     settings = get_settings()
     del settings[index]
+    save_config()
+
+def get_groups() -> dict:
+    return CONFIG.get("Groups", {})
+
+def get_group_color(name : str):
+    groups = get_groups()
+    return groups.get(name)
+
+def add_group(name : str, color : list = None):
+    if color is None:
+        color = (255, 255, 255)
+
+    if type(color) != list:
+        raise TypeError("Color is not a valid list.")
+
+    if len(color) != 3:
+        raise TypeError("Color does not contain 3 values.")
+
+    groups = get_groups()
+    should_save = True
+
+    if name in groups:
+        should_save = False
+
+    groups.update({
+        name: color
+    })
+
+    # note: dont always save the group, it really fucks with the performance.
+    # it's probably better to only save it once instead of saving it everytime. if the user will normally close dpg window, it will save anyway, and if not, then at worst it will be differently miscolored
+    if should_save:
+        save_config()
+
+def remove_group(name : str):
+    groups = get_groups()
+
+    if name not in groups:
+        raise Exception(name, "is not a valid group.")
+
+    del groups[name]
     save_config()
 
 if __name__ == "__main__":

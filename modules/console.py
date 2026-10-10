@@ -7,12 +7,8 @@
 
 import sys
 import traceback
+import modules.vars as gvars
 from datetime import datetime
-
-DEBUG_MODE = True
-
-if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'): #pyinstaller
-    DEBUG_MODE = False
 
 def gray_text(text : str):
     return f"\033[90m{text}\033[0m"
@@ -35,7 +31,7 @@ def fatal(*args):
 def err(*args):
     custom(31, "ERROR", *args)
 
-    if DEBUG_MODE:
+    if gvars.DEBUG_MODE:
         print(traceback.format_exc())
 
 def log(*args):
@@ -45,7 +41,7 @@ def info(*args):
     custom(36, "INFO", *args)
 
 def debug(*args):
-    if not DEBUG_MODE:
+    if not gvars.DEBUG_MODE:
         return
     
     custom(35, "DEBUG", *args)
