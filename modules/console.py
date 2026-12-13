@@ -1,10 +1,3 @@
-# How I want it to look like
-# [00:00:00] [WARNING] Message
-# [00:00:00] [ERROR  ] Message
-# [00:00:00] [DEBUG  ] Message
-# [00:00:00] [INFO   ] Message 
-# [00:00:00] [LOG    ] Message
-
 import sys
 import traceback
 import modules.vars as gvars

@@ -1,0 +1,31 @@
+name: "Suggest a feature"
+description: "Since the application is wip, you should expect missing features. If you want a better experience for you and others, it's recommended that you suggest features that should be added."
+body:
+- type: checkboxes
+  id: checkboxes
+  attributes:
+    label: "Checkboxes"
+    options:
+      - label: "I am sure that my feature wasn't suggested before"
+      - label: "I am sure that my feature isn't currently added (make sure you're on the latest version)"
+      - label: "I checked all of the boxes without reading them"
+      - label: "This feature could benefit most users, and not just a specific use case"
+      - label: "AI has been used when coming up with this feature (please be honest :)"
+- type: input
+  id: name
+  attributes:
+    label: "Feature name"
+  validations:
+    required: true
+- type: textarea
+  id: description
+  attributes:
+    label: "How would you implement the said feature?"
+  validations:
+    required: true
+- type: textarea
+  id: context
+  attributes:
+    label: "Additional context that could help in making the feature (e.g. screenshots, mockups)"
+  validations:
+    required: true

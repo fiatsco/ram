@@ -8,7 +8,9 @@ import os
 import base64
 import threading
 from cryptography.fernet import Fernet
-from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.backends import default_backend
 
 import modules.console as console
 import modules.vars as gvars
@@ -25,7 +27,6 @@ BASE_CONFIG = {
     "Accounts": {}
 }
 
-# claude generate me encryption ok thx
 ACCOUNTS_FILE = pathlib.Path(gvars.DEBUG_MODE and "dev.json" or "main.json")
 CONFIG = copy.deepcopy(BASE_CONFIG)
 MAGIC = b"\x02\x01\x03\x07\x06\x09\x04\x02\x00"
@@ -34,7 +35,13 @@ SALT_LEN = 16
 saved_password = ""
 
 def derive_key(password : str, salt : bytes):
-    kdf = Scrypt(salt=salt, length=32, n=2**15, r=8, p=1)
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA512(),
+        salt=salt, 
+        length=32, 
+        iterations=1000,
+        backend=default_backend()
+    )
     return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
 def exists():
@@ -77,7 +84,7 @@ def load_config(password : str = None):
     data = ACCOUNTS_FILE.read_bytes()
 
     if not data.startswith(MAGIC):
-        raise ValueError("Where are the magic bytes?????????????????????????")
+        raise ValueError("Missing magic bytes")
 
     salt = data[len(MAGIC):len(MAGIC) + SALT_LEN]
     token = data[len(MAGIC) + SALT_LEN:]

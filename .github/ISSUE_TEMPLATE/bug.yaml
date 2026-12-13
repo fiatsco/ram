@@ -1,0 +1,42 @@
+name: "Report a bug"
+description: "Since the application is wip, you should expect issues. If you want a better experience for you and others, it's recommended that you report them."
+body:
+- type: checkboxes
+  id: checkboxes
+  attributes:
+    label: "Checkboxes"
+    options:
+      - label: "I am sure that my issue wasn't reported before"
+      - label: "I am sure that I am using the latest version of RAM"
+      - label: "I checked all of the boxes without reading them"
+      - label: "AI has been used when creating this issue (please be honest :)"
+- type: textarea
+  id: happenings
+  attributes:
+    label: "What happened?"
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: "What should have happened?"
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: "How to reproduce"
+    description: "List out all steps that you remember or you know that will result in the bug happening."
+    placeholder: | 
+      1. Do this 
+      2. Do that
+      3. See the result
+  validations:
+    required: true
+- type: input
+  id: os
+  attributes:
+    label: "Operating System"
+    placeholder: "e.g. Windows 10, Windows 11, Arch Linux, Gentoo, Debian"
+  validations:
+    required: true
