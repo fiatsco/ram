@@ -1,5 +1,7 @@
 name: "Suggest a feature"
 description: "Since the application is wip, you should expect missing features. If you want a better experience for you and others, it's recommended that you suggest features that should be added."
+labels: [enhancement]
+title: "[FEATURE] [insert title]"
 body:
 - type: checkboxes
   id: checkboxes

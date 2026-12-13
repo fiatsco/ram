@@ -1,5 +1,7 @@
 name: "Report a bug"
 description: "Since the application is wip, you should expect issues. If you want a better experience for you and others, it's recommended that you report them."
+labels: [bug]
+title: "[BUG] [insert title]"
 body:
 - type: checkboxes
   id: checkboxes
